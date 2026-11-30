@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym Quest">
+<title>Gym Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0b1a;--panel:#1c1736;--panel2:#261f4a;--line:#40347a;--text:#ecebff;--muted:#a59fd4;
+  --gold:#ffd23f;--xp:#5cf28a;--hp:#ff4d5e;--cardio:#3ee0ff;--weights:#ff7ad9;--fire:#ff9a3c;
+  --px:'Press Start 2P',ui-monospace,monospace;--body:'VT323',ui-monospace,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:22px;line-height:1.15}
+body{min-height:100vh;min-height:100dvh;
+  background-image:radial-gradient(circle at 50% -10%,#2a1f5c 0,transparent 60%),
+  linear-gradient(#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px);
+  background-size:100% 100%,24px 24px,24px 24px;background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(#0000 0 2px,#0000001f 2px 4px)}
+img.px,canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+button{font:inherit;color:inherit}
+input,select{font-family:var(--body);font-size:24px;color:var(--text);background:#0b0918;border:3px solid var(--line);
+  padding:10px 12px;width:100%;border-radius:0;outline:none;min-height:52px}
+input:focus{border-color:var(--gold)}
+.hidden{display:none!important}
+#app{max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 14px calc(100px + env(safe-area-inset-bottom))}
+
+/* top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 2px}
+.logo{font-family:var(--px);font-size:16px;color:var(--gold);text-shadow:3px 3px 0 #b3261e,6px 6px 0 #000;letter-spacing:1px}
+.iconbtn{background:var(--panel);border:3px solid var(--line);min-width:52px;min-height:52px;font-size:22px;cursor:pointer;box-shadow:0 4px 0 #000}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+
+/* panels */
+.panel{background:var(--panel);border:4px solid var(--line);box-shadow:0 5px 0 #000;padding:14px;margin:16px 0;position:relative}
+.panel h2{font-family:var(--px);font-size:12px;margin:0 0 12px;color:var(--gold);letter-spacing:1px;line-height:1.5}
+.muted{color:var(--muted)}
+.small{font-size:18px}
+.pxt{font-family:var(--px)}
+.row{display:flex;align-items:center;gap:12px}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* buttons */
+.btn{display:block;width:100%;font-family:var(--px);font-size:13px;line-height:1.4;min-height:60px;padding:14px 12px;border:0;cursor:pointer;
+  background:var(--gold);color:#241a00;text-transform:uppercase;letter-spacing:1px;
+  box-shadow:inset -5px -5px 0 #0005,inset 5px 5px 0 #fff7,0 0 0 3px #000,0 6px 0 3px #000;margin:6px 0 14px}
+.btn:active{transform:translateY(4px);box-shadow:inset 5px 5px 0 #0005,0 0 0 3px #000,0 2px 0 3px #000}
+.btn.big{font-size:16px;min-height:76px}
+.btn.alt{background:#7c6cff;color:#fff}
+.btn.ghost{background:var(--panel2);color:var(--text)}
+.btn.danger{background:var(--hp);color:#fff}
+.btn:disabled{filter:grayscale(1) brightness(.6)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--px);font-size:10px;padding:12px 10px;min-height:48px;background:var(--panel2);border:3px solid var(--line);cursor:pointer;line-height:1.4}
+.chip.on{background:var(--gold);color:#241a00;border-color:#000}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.seg button{font-family:var(--px);font-size:12px;min-height:64px;border:3px solid var(--line);background:var(--panel2);cursor:pointer}
+.seg button.on.cardio{background:var(--cardio);color:#002630;border-color:#000}
+.seg button.on.weights{background:var(--weights);color:#3a0029;border-color:#000}
+
+/* bars */
+.bar{height:26px;background:#07060f;border:3px solid #000;box-shadow:0 0 0 3px var(--line);position:relative;margin:8px 3px}
+.bar>i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--xp) 0 12px,#33b862 12px 14px);transition:width .9s steps(16)}
+.bar.hp>i{background:repeating-linear-gradient(90deg,var(--hp) 0 12px,#c22a3a 12px 14px)}
+.bar>b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--px);font-size:9px;text-shadow:2px 2px 0 #000;font-weight:normal}
+
+/* hero */
+.hero{display:flex;gap:14px;align-items:center}
+.hero-img{width:112px;height:112px;flex:none;background:#0b0918;border:3px solid var(--line);display:flex;align-items:center;justify-content:center}
+.hero-img img{width:100px;height:100px;animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.hero h1{font-family:var(--px);font-size:14px;margin:0 0 6px;line-height:1.4;word-break:break-word}
+.lvl{font-family:var(--px);font-size:11px;color:var(--gold)}
+.streak-big{font-family:var(--px);font-size:26px;color:var(--fire);text-shadow:3px 3px 0 #000}
+.mult{font-family:var(--px);font-size:12px;background:var(--fire);color:#2a1000;padding:8px;border:3px solid #000}
+.week-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;text-align:center}
+.week-dots div{font-family:var(--px);font-size:8px;padding:8px 0 6px;background:#0b0918;border:3px solid var(--line);color:var(--muted)}
+.week-dots div span{display:block;font-size:16px;margin-top:6px;height:20px}
+.week-dots .gym{background:#3b2a0a;border-color:var(--fire);color:var(--fire)}
+.week-dots .today{outline:3px solid var(--gold);outline-offset:-1px}
+.status{margin-top:12px;padding:10px;border:3px dashed var(--line);font-size:20px}
+.status.warn{border-color:var(--fire);color:#ffd2a8}
+.status.good{border-color:var(--xp);color:#c9ffd9}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:#0b0918;border:3px solid var(--line);padding:10px 4px}
+.stats b{display:block;font-family:var(--px);font-size:13px;color:var(--gold);margin-bottom:6px;font-weight:normal}
+.stats span{font-size:17px;color:var(--muted)}
+
+/* boss */
+.boss-mini{display:flex;gap:12px;align-items:center;cursor:pointer}
+.boss-mini img{width:64px;height:64px;flex:none}
+.boss-name{font-family:var(--px);font-size:12px;line-height:1.5;color:#ffb3bb}
+.boss-stage{text-align:center;padding:10px 0;position:relative}
+.boss-stage img{width:180px;height:180px;animation:wob 1.6s steps(4) infinite}
+.boss-stage.dead img{filter:grayscale(1) brightness(.5);animation:none;transform:rotate(90deg)}
+.stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-12deg);font-family:var(--px);font-size:22px;color:var(--xp);border:5px solid var(--xp);padding:10px;background:#000c;text-shadow:3px 3px 0 #000}
+@keyframes wob{25%{transform:translateX(-3px)}50%{transform:translateY(-6px)}75%{transform:translateX(3px)}}
+.shake{animation:shake .4s steps(4) 3}
+@keyframes shake{25%{transform:translate(-6px,2px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,3px)}}
+
+/* forms */
+label.lbl{display:block;font-family:var(--px);font-size:10px;color:var(--muted);margin:16px 0 8px;line-height:1.4}
+.stepper{display:grid;grid-template-columns:60px 1fr 60px;gap:6px}
+.stepper button{font-family:var(--px);font-size:20px;background:var(--panel2);border:3px solid var(--line);cursor:pointer;min-height:56px;box-shadow:0 4px 0 #000}
+.stepper button:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.stepper input{text-align:center;font-size:30px}
+.preview{text-align:center;font-family:var(--px);font-size:14px;color:var(--xp);margin:18px 0 6px;min-height:20px;line-height:1.5}
+
+/* gear */
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.slot{background:#0b0918;border:3px solid var(--line);text-align:center;padding:6px 2px;font-family:var(--px);font-size:7px;color:var(--muted);line-height:1.4}
+.slot img{width:36px;height:36px;display:block;margin:4px auto}
+.slot .empty{width:36px;height:36px;margin:4px auto;border:2px dashed var(--line)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.item{background:#0b0918;border:3px solid var(--line);padding:10px 4px;text-align:center;cursor:pointer;min-height:132px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.item img{width:48px;height:48px}
+.item .nm{font-family:var(--px);font-size:8px;line-height:1.5}
+.item .rq{font-size:16px;color:var(--muted);line-height:1}
+.item.on{border-color:var(--gold);background:#2b2208}
+.item.locked{cursor:default}
+.item.locked img{filter:brightness(0) opacity(.5)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.badge{text-align:center;background:#0b0918;border:3px solid var(--line);padding:10px 4px}
+.badge img{width:44px;height:44px}
+.badge .nm{font-family:var(--px);font-size:8px;line-height:1.5;margin-top:4px}
+.badge .rq{font-size:16px;color:var(--muted);line-height:1;margin-top:4px}
+.badge.locked img{filter:grayscale(1) brightness(.35)}
+.badge.locked .nm{color:var(--muted)}
+
+/* history */
+.wk-table{width:100%;border-collapse:collapse;font-size:19px}
+.wk-table th{font-family:var(--px);font-size:8px;color:var(--muted);text-align:right;padding:6px 4px;font-weight:normal}
+.wk-table td{text-align:right;padding:8px 4px;border-top:2px solid var(--line)}
+.wk-table th:first-child,.wk-table td:first-child{text-align:left}
+.day-h{font-family:var(--px);font-size:10px;color:var(--gold);margin:18px 0 8px;line-height:1.5}
+.wo{display:flex;align-items:center;gap:10px;background:#0b0918;border:3px solid var(--line);padding:8px;margin-bottom:8px}
+.wo img{width:36px;height:36px;flex:none}
+.wo .main{flex:1;min-width:0}
+.wo .t{font-size:22px}
+.wo .d{font-size:18px;color:var(--muted)}
+.wo .x{font-family:var(--px);font-size:10px;color:var(--xp);white-space:nowrap}
+.wo .del{background:none;border:2px solid var(--line);color:var(--muted);min-width:44px;min-height:44px;cursor:pointer;font-size:18px}
+.pbtag{font-family:var(--px);font-size:8px;background:var(--gold);color:#241a00;padding:3px 5px;margin-left:4px;vertical-align:middle}
+.delta-up{color:var(--xp)}.delta-down{color:var(--hp)}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#0a0816;border-top:4px solid var(--line);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:560px;margin:0 auto}
+.tabs button{background:none;border:0;cursor:pointer;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-family:var(--px);font-size:7px;color:var(--muted);letter-spacing:.5px}
+.tabs button img{width:30px;height:30px}
+.tabs button.on{color:var(--gold);background:var(--panel)}
+.tabs button.log{background:var(--gold);color:#241a00;box-shadow:inset -4px -4px 0 #0005,inset 4px 4px 0 #fff7,0 0 0 3px #000;transform:translateY(-14px);min-height:72px}
+.tabs button.log.on{background:#fff0a8}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:100;background:#000c;display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.modal-card{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--panel);border:4px solid var(--gold);box-shadow:0 0 0 4px #000;padding:18px;animation:pop .25s steps(4)}
+@keyframes pop{from{transform:translateY(40px);opacity:0}}
+.xp-big{font-family:var(--px);font-size:34px;color:var(--xp);text-align:center;text-shadow:4px 4px 0 #000;margin:8px 0 14px}
+.breakdown{list-style:none;padding:0;margin:0 0 12px}
+.breakdown li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:2px dotted var(--line);font-size:20px}
+.breakdown li b{color:var(--gold);font-weight:normal;white-space:nowrap}
+.pb-banner{font-family:var(--px);font-size:13px;text-align:center;background:var(--gold);color:#241a00;padding:12px;border:3px solid #000;margin:10px 0;animation:blink .5s steps(2) 6;line-height:1.5}
+@keyframes blink{50%{background:#fff;}}
+.unlock{display:flex;gap:10px;align-items:center;background:#0b0918;border:3px solid var(--xp);padding:8px;margin:8px 0}
+.unlock img{width:40px;height:40px}
+
+/* level up */
+.levelup{position:fixed;inset:0;z-index:200;background:radial-gradient(circle,#3b1f7a 0,#07040f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;padding:20px}
+.levelup h1{font-family:var(--px);font-size:30px;margin:0;animation:rainbow .6s steps(6) infinite,zoom .8s steps(8) 1;text-shadow:4px 4px 0 #000;line-height:1.3}
+@keyframes rainbow{0%{color:#ff4d5e}20%{color:#ff9a3c}40%{color:#ffd23f}60%{color:#5cf28a}80%{color:#3ee0ff}100%{color:#ff7ad9}}
+@keyframes zoom{from{transform:scale(.1)}70%{transform:scale(1.3)}}
+.levelup .num{font-family:var(--px);font-size:64px;color:var(--gold);margin:20px 0;text-shadow:6px 6px 0 #b3261e}
+.levelup img.hero-jump{width:128px;height:128px;animation:jump .6s steps(4) infinite}
+@keyframes jump{50%{transform:translateY(-28px)}}
+.spark{position:absolute;width:10px;height:10px;left:50%;top:50%;animation:fly 1.4s steps(10) forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.flash{animation:flash .5s steps(2) 2}
+@keyframes flash{50%{background:#fff}}
+
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:300;background:#000;border:3px solid var(--gold);padding:12px 16px;font-size:20px;max-width:90vw}
+
+/* setup */
+.title-screen{text-align:center;padding-top:20px}
+.title-screen .logo{font-size:26px;line-height:1.4;display:block;margin:20px 0 8px}
+.blink{animation:blinktxt 1s steps(2) infinite}
+@keyframes blinktxt{50%{opacity:0}}
+.class-card{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--panel2);border:4px solid var(--line);padding:12px;margin-bottom:10px;cursor:pointer;min-height:84px}
+.class-card img{width:52px;height:52px;flex:none}
+.class-card.on{border-color:var(--gold);background:#2b2208}
+.class-card b{font-family:var(--px);font-size:12px;display:block;margin-bottom:6px;font-weight:normal}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar" id="topbar">
+    <div class="logo">GYM QUEST</div>
+    <button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="tabs hidden" id="tabs"></nav>
+<div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+<div id="levelup" class="levelup hidden" data-act="levelup-close"></div>
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const pad = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseDay = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (k, n) => { const d = parseDay(k); d.setDate(d.getDate()+n); return dayKey(d); };
+const diffDays = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
+const weekStart = k => { const d = parseDay(k); d.setDate(d.getDate() - (d.getDay()+6)%7); return dayKey(d); };
+const DOW = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+const niceDate = k => { const d = parseDay(k); return d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const normEx = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+const volume = w => w.kind === 'weights' ? w.sets * w.reps * w.kg : 0;
+
+/* ============ pixel art ============ */
+const imgCache = {};
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function pixelEmoji(emoji, size = 16) {
+  const key = emoji + size;
+  if (imgCache[key]) return imgCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `${size - 2}px ${EMOJI_FONT}`;
+  x.fillText(emoji, size/2, size/2 + 1);
+  return (imgCache[key] = c.toDataURL());
+}
+const pimg = (emoji, size = 16, cls = '') => `<img class="px ${cls}" alt="" src="${pixelEmoji(emoji, size)}">`;
+
+const HERO_MAP = [
+  '................',
+  '.....HHHHHH.....',
+  '....HHHHHHHH....',
+  '....HSSSSSSH....',
+  '....SSeSSeSS....',
+  '....SSSSSSSS....',
+  '.....SSmmSS.....',
+  '......SSSS......',
+  '....BBBBBBBB....',
+  '...BBBBBBBBBB...',
+  '..SSBBBBBBBBSS..',
+  '..SS.BBBBBB.SS..',
+  '.....PPPPPP.....',
+  '.....PP..PP.....',
+  '.....PP..PP.....',
+  '....FFF..FFF....'];
+const WEAPON_PX = [[14,3],[14,4],[14,5],[14,6],[14,7],[14,8],[13,9],[14,9],[15,9],[14,10]];
+function heroSprite() {
+  const cls = CLASSES[S.hero?.cls] || CLASSES.Hybrid;
+  const eq = id => GEAR_BY_ID[S.equipped?.[id]];
+  const pal = {H:'#6b3e1f', S:'#f1c27d', e:'#1b1030', m:'#b5524a', B:cls.body, P:'#2d2a55', F:'#e5e7eb'};
+  if (eq('head')) pal.H = eq('head').color;
+  if (eq('body')) pal.B = eq('body').color;
+  if (eq('feet')) pal.F = eq('feet').color;
+  const weapon = eq('weapon'), trinket = eq('trinket');
+  const key = 'hero' + JSON.stringify(pal) + (weapon?.color||'') + (trinket?.color||'');
+  if (imgCache[key]) return imgCache[key];
+  const N = 18, grid = Array.from({length:N}, () => Array(N).fill(null));
+  HERO_MAP.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') grid[y+1][x+1] = pal[ch]; }));
+  if (weapon) WEAPON_PX.forEach(([x, y]) => grid[y+1][x+1] = (y === 9 ? '#3a3a3a' : weapon.color));
+  if (trinket) {
+    const copy = grid.map(r => r.slice());
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!copy[y][x]) {
+      if ([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => copy[y+dy]?.[x+dx])) grid[y][x] = trinket.color;
+    }
+  }
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d');
+  grid.forEach((row, y) => row.forEach((col, xx) => { if (col) { x.fillStyle = col; x.fillRect(xx, y, 1, 1); } }));
+  return (imgCache[key] = c.toDataURL());
+}
+
+/* ============ game data ============ */
+const CLASSES = {
+  Runner: {emoji:'🏃', desc:'+10% XP on cardio', body:'#22c55e', mult:{cardio:1.10, weights:1}},
+  Lifter: {emoji:'🏋️', desc:'+10% XP on weights', body:'#ef4444', mult:{cardio:1, weights:1.10}},
+  Hybrid: {emoji:'⚔️', desc:'+5% XP on everything', body:'#3b82f6', mult:{cardio:1.05, weights:1.05}},
+};
+const TITLES = [[1,'Couch Recruit'],[3,'Gym Rookie'],[5,'Iron Squire'],[8,'Cardio Knight'],[12,'Sweat Paladin'],[16,'Gym Champion'],[20,'Living Legend']];
+const CARDIO_TYPES = [['Run','🏃'],['Treadmill','👟'],['Bike','🚴'],['Row','🚣'],['Elliptical','🌀'],['Stairs','🪜'],['Swim','🏊'],['Walk','🚶'],['Class','🤸']];
+const COMMON_LIFTS = ['Squat','Bench Press','Deadlift','Shoulder Press','Lat Pulldown','Seated Row','Leg Press','Bicep Curl'];
+
+const XP = {perMin:5, perKm:5, perSet:12, showUp:50, comeback:100, pb:100, bossWin:200, dupeDrop:300};
+const xpForNext = L => 150 + (L-1) * 50;
+const streakMult = s => 1 + Math.min(s, 20) * 0.05;
+
+const GEAR = [
+  {id:'cap', name:'Lucky Cap', slot:'head', emoji:'🧢', color:'#3b82f6', req:{lvl:2}},
+  {id:'trainers', name:'Swift Trainers', slot:'feet', emoji:'👟', color:'#f8fafc', req:{lvl:3}},
+  {id:'hoodie', name:'Hero Hoodie', slot:'body', emoji:'🧥', color:'#7c3aed', req:{lvl:5}},
+  {id:'dumbbell', name:'Iron Dumbbell', slot:'weapon', emoji:'🏋️', color:'#9ca3af', req:{lvl:7}},
+  {id:'crown', name:'Champion Crown', slot:'head', emoji:'👑', color:'#facc15', req:{lvl:10}},
+  {id:'dragon', name:'Dragon Armour', slot:'body', emoji:'🐉', color:'#16a34a', req:{lvl:15}},
+  {id:'aura', name:'Mythic Aura', slot:'trinket', emoji:'✨', color:'#f0abfc', req:{lvl:20}},
+  {id:'flask', name:'Vigour Flask', slot:'trinket', emoji:'🧪', color:'#22d3ee', req:{streak:3}},
+  {id:'blaze', name:'Blaze Boots', slot:'feet', emoji:'🔥', color:'#f97316', req:{streak:7}},
+  {id:'phoenix', name:'Phoenix Vest', slot:'body', emoji:'🪶', color:'#ef4444', req:{streak:14}},
+  {id:'flamesword', name:'Flame Sword', slot:'weapon', emoji:'⚔️', color:'#fb923c', req:{streak:30}},
+  {id:'treads', name:'Titan Treads', slot:'feet', emoji:'🥾', color:'#a16207', req:{boss:'titan'}},
+  {id:'gauntlet', name:'Golem Gauntlet', slot:'weapon', emoji:'🥊', color:'#94a3b8', req:{boss:'golem'}},
+  {id:'slimehelm', name:'Slime Helm', slot:'head', emoji:'🪖', color:'#84cc16', req:{boss:'sloth'}},
+  {id:'cloak', name:'Kraken Cloak', slot:'body', emoji:'🦑', color:'#0ea5e9', req:{boss:'kraken'}},
+  {id:'lantern', name:'Lich Lantern', slot:'trinket', emoji:'🏮', color:'#a78bfa', req:{boss:'lich'}},
+  {id:'whip', name:'Serpent Whip', slot:'weapon', emoji:'🐍', color:'#22c55e', req:{boss:'serpent'}},
+  {id:'hood', name:'Specter Hood', slot:'head', emoji:'👻', color:'#e5e7eb', req:{boss:'specter'}},
+  {id:'charm', name:'Chimera Charm', slot:'trinket', emoji:'🧿', color:'#60a5fa', req:{boss:'chimera'}},
+];
+const GEAR_BY_ID = Object.fromEntries(GEAR.map(g => [g.id, g]));
+const SLOTS = [['head','HEAD'],['body','BODY'],['weapon','HAND'],['feet','FEET'],['trinket','CHARM']];
+
+const BOSSES = {
+  titan:  {name:'Treadmill Titan', emoji:'🤖', metric:'cardioMin', hp:150, unit:'min of cardio', classes:'RH', drop:'treads', taunt:'"My belt never stops. Can you keep up?"'},
+  sloth:  {name:'Slime of Sloth', emoji:'🦠', metric:'gymDays', hp:4, unit:'gym days', classes:'RLH', drop:'slimehelm', taunt:'"Stay on the sofa... just one more episode..."'},
+  golem:  {name:'Iron Golem', emoji:'🗿', metric:'kg', hp:3000, unit:'kg lifted', classes:'LH', drop:'gauntlet', taunt:'"Lift me, puny human. All 3 tonnes."'},
+  kraken: {name:'Cardio Kraken', emoji:'🐙', metric:'cardioMin', hp:180, unit:'min of cardio', classes:'RH', drop:'cloak', taunt:'"Eight arms, zero rest days."'},
+  lich:   {name:'Couch Lich', emoji:'💀', metric:'workouts', hp:5, unit:'workouts logged', classes:'RLH', drop:'lantern', taunt:'"Skip today. You can always start Monday."'},
+  serpent:{name:'Set Serpent', emoji:'🐍', metric:'sets', hp:30, unit:'sets', classes:'LH', drop:'whip', taunt:'"Sssset after sssset... you\'ll tire first."'},
+  specter:{name:'Stairmaster Specter', emoji:'👻', metric:'cardioMin', hp:120, unit:'min of cardio', classes:'RH', drop:'hood', taunt:'"Up and up forever. Boo."'},
+  chimera:{name:'Hybrid Chimera', emoji:'🐲', metric:'xp', hp:1000, unit:'XP earned', classes:'RLH', drop:'charm', taunt:'"Three heads. Run, lift, repeat."'},
+};
+const BOSS_ORDER = ['titan','sloth','golem','kraken','lich','serpent','specter','chimera'];
+
+const BADGES = [
+  {id:'first', name:'First Workout', emoji:'🥇', hint:'Log any workout', test:c => c.ws.length >= 1},
+  {id:'days5', name:'High Five', emoji:'🖐️', hint:'5 gym days', test:c => c.days >= 5},
+  {id:'days25', name:'Gym Rat', emoji:'🐀', hint:'25 gym days', test:c => c.days >= 25},
+  {id:'days100', name:'Centurion', emoji:'🛡️', hint:'100 gym days', test:c => c.days >= 100},
+  {id:'week3', name:'Three-Peat', emoji:'🎯', hint:'3 gym days in one week', test:c => c.maxWeekDays >= 3},
+  {id:'streak3', name:'3-Day Streak', emoji:'🕯️', hint:'Reach a 3-day streak', test:c => c.best >= 3},
+  {id:'streak7', name:'7-Day Streak', emoji:'🔥', hint:'Reach a 7-day streak', test:c => c.best >= 7},
+  {id:'streak14', name:'Fortnight Fury', emoji:'☄️', hint:'Reach a 14-day streak', test:c => c.best >= 14},
+  {id:'streak30', name:'Unstoppable', emoji:'🌋', hint:'Reach a 30-day streak', test:c => c.best >= 30},
+  {id:'pb', name:'New PB', emoji:'⭐', hint:'Beat a personal best', test:c => c.pbs >= 1},
+  {id:'pb10', name:'Record Breaker', emoji:'🌟', hint:'Beat 10 personal bests', test:c => c.pbs >= 10},
+  {id:'comeback', name:'Comeback Kid', emoji:'🔄', hint:'Train after 7+ days off', test:c => c.ws.some(w => w.comeback)},
+  {id:'early', name:'Early Bird', emoji:'🐓', hint:'Log a workout before 8am', test:c => c.ws.some(w => w.early)},
+  {id:'hour', name:'Long Haul', emoji:'⏳', hint:'60+ min cardio session', test:c => c.ws.some(w => w.kind==='cardio' && w.minutes >= 60)},
+  {id:'k10', name:'10K Club', emoji:'🏁', hint:'10 km in one session', test:c => c.ws.some(w => (w.distance||0) >= 10)},
+  {id:'tonne', name:'Tonne Up', emoji:'🏗️', hint:'Lift 1,000 kg in a day', test:c => c.maxDayKg >= 1000},
+  {id:'hybrid', name:'Hybrid Hero', emoji:'⚔️', hint:'Cardio + weights same day', test:c => c.hybridDay},
+  {id:'boss1', name:'Boss Slayer', emoji:'🗡️', hint:'Defeat a weekly boss', test:c => c.bosses >= 1},
+  {id:'boss5', name:'Boss Hunter', emoji:'🏹', hint:'Defeat 5 weekly bosses', test:c => c.bosses >= 5},
+  {id:'lvl5', name:'Level 5', emoji:'🎖️', hint:'Reach level 5', test:c => c.lvl >= 5},
+  {id:'lvl10', name:'Level 10', emoji:'🏆', hint:'Reach level 10', test:c => c.lvl >= 10},
+];
+
+/* ============ state ============ */
+const LS_KEY = 'gymquest.v1';
+const freshState = () => ({v:1, hero:null, workouts:[], bonusXp:0, bosses:{}, gear:[], equipped:{}, badges:[], bestStreak:0, sound:true});
+function load() {
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) return Object.assign(freshState(), JSON.parse(raw)); } catch (e) {}
+  return freshState();
+}
+let S = load();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Could not save — storage is full or blocked'); } }
+
+/* ============ core rules ============ */
+const totalXp = () => S.workouts.reduce((a, w) => a + (w.xp||0), 0) + (S.bonusXp||0);
+function levelInfo(xp) {
+  let L = 1, rem = xp;
+  while (rem >= xpForNext(L)) { rem -= xpForNext(L); L++; }
+  return {level:L, into:rem, need:xpForNext(L)};
+}
+const titleFor = L => TITLES.filter(([l]) => L >= l).pop()[1];
+
+/* Forgiving streak: each gym day adds 1. The first rest day in a row is free.
+   Rest days 2–7 each knock 1 off, but never below half of what you had.
+   Every further full week off halves it again. Today never counts against you. */
+function streakInfo(ws = S.workouts, today = dayKey()) {
+  const days = new Set(ws.map(w => w.date));
+  const res = {streak:0, best:0, rest:0, trainedToday:days.has(today)};
+  if (!days.size) return res;
+  let d = [...days].sort()[0], streak = 0, best = 0, rest = 0, breakStart = 0;
+  while (d <= today) {
+    if (days.has(d)) { streak++; rest = 0; best = Math.max(best, streak); }
+    else if (d !== today) {
+      rest++;
+      if (rest === 1) breakStart = streak;
+      else if (rest <= 7) streak = Math.max(Math.ceil(breakStart/2), streak - 1);
+      else if (rest % 7 === 0) streak = Math.floor(streak/2);
+    }
+    d = addDays(d, 1);
+  }
+  return Object.assign(res, {streak, best, rest});
+}
+
+function findPBs(w, others) {
+  const out = [];
+  if (w.kind === 'cardio') {
+    const same = others.filter(o => o.kind === 'cardio' && o.type === w.type);
+    if (!same.length) return out;
+    if (w.minutes > Math.max(...same.map(o => o.minutes))) out.push(`Longest ${w.type}: ${w.minutes} min`);
+    const maxD = Math.max(...same.map(o => o.distance || 0));
+    if (w.distance && w.distance > maxD) out.push(`Furthest ${w.type}: ${w.distance} km`);
+  } else {
+    const key = normEx(w.exercise);
+    const same = others.filter(o => o.kind === 'weights' && normEx(o.exercise) === key);
+    if (!same.length) return out;
+    const maxKg = Math.max(...same.map(o => o.kg));
+    if (w.kg > maxKg) out.push(`Heaviest ${w.exercise}: ${w.kg} kg`);
+    else if (w.kg > 0 && volume(w) > Math.max(...same.map(volume))) out.push(`Most volume on ${w.exercise}: ${fmt(volume(w))} kg`);
+    else if (w.kg === 0 && maxKg === 0 && w.sets*w.reps > Math.max(...same.map(o => o.sets*o.reps))) out.push(`Most reps on ${w.exercise}: ${w.sets*w.reps}`);
+  }
+  return out;
+}
+
+function computeXp(w, others) {
+  const lines = [];
+  let base;
+  if (w.kind === 'cardio') {
+    base = w.minutes * XP.perMin;
+    lines.push([`${w.type}: ${w.minutes} min × ${XP.perMin}`, `+${base}`]);
+    if (w.distance) { const k = Math.round(w.distance * XP.perKm); base += k; lines.push([`Distance ${w.distance} km`, `+${k}`]); }
+  } else {
+    base = w.sets * XP.perSet;
+    lines.push([`${w.exercise}: ${w.sets} sets × ${XP.perSet}`, `+${base}`]);
+  }
+  const firstToday = !others.some(o => o.date === w.date);
+  let bonus = 0, comeback = false;
+  if (firstToday) {
+    bonus += XP.showUp; lines.push(['Showed up today!', `+${XP.showUp}`]);
+    const prev = others.filter(o => o.date < w.date).map(o => o.date).sort().pop();
+    if (prev && diffDays(prev, w.date) >= 8) { comeback = true; bonus += XP.comeback; lines.push(['Welcome back bonus', `+${XP.comeback}`]); }
+  }
+  const cm = (CLASSES[S.hero?.cls] || CLASSES.Hybrid).mult[w.kind];
+  if (cm > 1) lines.push([`${S.hero.cls} class bonus`, `×${cm.toFixed(2)}`]);
+  const st = streakInfo([...others, w]).streak, sm = streakMult(st);
+  if (sm > 1) lines.push([`${st}-day streak`, `×${sm.toFixed(2)}`]);
+  const pbs = findPBs(w, others);
+  let xp = Math.round((base + bonus) * cm * sm);
+  if (pbs.length) { xp += XP.pb; lines.push(['NEW PERSONAL BEST!', `+${XP.pb}`]); }
+  return {xp, lines, pbs, comeback, streak:st};
+}
+
+/* bosses */
+function bossPool() {
+  const letter = (S.hero?.cls || 'Hybrid')[0];
+  return BOSS_ORDER.filter(id => BOSSES[id].classes.includes(letter));
+}
+function currentBoss() {
+  const wk = weekStart(dayKey());
+  if (!S.bosses[wk]) {
+    const pool = bossPool();
+    const idx = Math.floor(diffDays('2024-01-01', wk) / 7) % pool.length;
+    S.bosses[wk] = {id:pool[idx], defeated:false};
+    save();
+  }
+  const rec = S.bosses[wk];
+  return {wk, rec, boss:BOSSES[rec.id], id:rec.id};
+}
+function weekWorkouts(wk) { return S.workouts.filter(w => weekStart(w.date) === wk); }
+function metricValue(metric, ws) {
+  switch (metric) {
+    case 'cardioMin': return ws.filter(w => w.kind === 'cardio').reduce((a, w) => a + w.minutes, 0);
+    case 'kg': return ws.reduce((a, w) => a + volume(w), 0);
+    case 'gymDays': return new Set(ws.map(w => w.date)).size;
+    case 'workouts': return ws.length;
+    case 'sets': return ws.filter(w => w.kind === 'weights').reduce((a, w) => a + w.sets, 0);
+    case 'xp': return ws.reduce((a, w) => a + w.xp, 0);
+  }
+  return 0;
+}
+const bossDamage = (wk, boss) => metricValue(boss.metric, weekWorkouts(wk));
+
+function checkBoss() {
+  const {wk, rec, boss} = currentBoss();
+  if (rec.defeated || bossDamage(wk, boss) < boss.hp) return null;
+  rec.defeated = true; rec.defeatedOn = dayKey();
+  S.bonusXp = (S.bonusXp||0) + XP.bossWin;
+  const out = {boss, xp:XP.bossWin, item:null};
+  if (!S.gear.includes(boss.drop)) { S.gear.push(boss.drop); autoEquip(boss.drop); out.item = GEAR_BY_ID[boss.drop]; }
+  else { S.bonusXp += XP.dupeDrop; out.xp += XP.dupeDrop; }
+  return out;
+}
+
+function autoEquip(id) { const g = GEAR_BY_ID[id]; if (g && !S.equipped[g.slot]) S.equipped[g.slot] = id; }
+
+function badgeCtx() {
+  const ws = S.workouts, st = streakInfo();
+  S.bestStreak = Math.max(S.bestStreak||0, st.best);
+  const days = new Set(ws.map(w => w.date));
+  const weekDays = {}, dayKg = {}, dayKinds = {};
+  ws.forEach(w => {
+    (weekDays[weekStart(w.date)] ||= new Set()).add(w.date);
+    dayKg[w.date] = (dayKg[w.date]||0) + volume(w);
+    (dayKinds[w.date] ||= new Set()).add(w.kind);
+  });
+  return {
+    ws, days:days.size, best:S.bestStreak, lvl:levelInfo(totalXp()).level,
+    pbs:ws.filter(w => w.pbs?.length).length,
+    bosses:Object.values(S.bosses).filter(b => b.defeated).length,
+    maxWeekDays:Math.max(0, ...Object.values(weekDays).map(s => s.size)),
+    maxDayKg:Math.max(0, ...Object.values(dayKg)),
+    hybridDay:Object.values(dayKinds).some(s => s.size === 2),
+  };
+}
+function checkUnlocks() {
+  const c = badgeCtx(), newGear = [], newBadges = [];
+  GEAR.forEach(g => {
+    if (S.gear.includes(g.id)) return;
+    if ((g.req.lvl && c.lvl >= g.req.lvl) || (g.req.streak && c.best >= g.req.streak)) { S.gear.push(g.id); autoEquip(g.id); newGear.push(g); }
+  });
+  BADGES.forEach(b => { if (!S.badges.includes(b.id) && b.test(c)) { S.badges.push(b.id); newBadges.push(b); } });
+  return {newGear, newBadges};
+}
+
+/* ============ sound & feedback ============ */
+let actx;
+function tone(notes, type = 'square') {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    notes.forEach(([f, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d); t += d * 0.85;
+    });
+  } catch (e) {}
+}
+const sfx = {
+  coin: () => tone([[988,.08],[1319,.25]]),
+  level: () => tone([[523,.12],[659,.12],[784,.12],[1047,.12],[784,.1],[1047,.4]]),
+  hit: () => tone([[160,.08],[110,.15]], 'sawtooth'),
+  win: () => tone([[392,.15],[523,.15],[659,.15],[784,.3],[659,.1],[784,.5]]),
+};
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2600); }
+
+/* ============ UI state ============ */
+const ui = {tab:'home', setupCls:'Runner'};
+const lastCardio = [...S.workouts].reverse().find(w => w.kind === 'cardio');
+const form = {kind:lastCardio || !S.workouts.length ? 'cardio' : 'weights', type:lastCardio?.type || 'Treadmill',
+  minutes:lastCardio?.minutes || 30, distance:'', exercise:'', sets:3, reps:10, kg:20, date:dayKey()};
+
+/* ============ render ============ */
+function render() {
+  const main = $('#main'), tabs = $('#tabs');
+  if (!S.hero) { tabs.classList.add('hidden'); $('#topbar').classList.add('hidden'); main.innerHTML = viewSetup(); return; }
+  $('#topbar').classList.remove('hidden'); tabs.classList.remove('hidden');
+  tabs.innerHTML = [['home','🏠','HERO'],['boss','👹','BOSS'],['log','➕','LOG'],['gear','🎒','GEAR'],['history','📜','HISTORY']]
+    .map(([id, e, l]) => `<button data-act="tab" data-tab="${id}" class="${id==='log'?'log ':''}${ui.tab===id?'on':''}">${pimg(e, 16)}${l}</button>`).join('');
+  main.innerHTML = ({home:viewHome, boss:viewBoss, log:viewLog, gear:viewGear, history:viewHistory})[ui.tab]();
+  requestAnimationFrame(() => document.querySelectorAll('.bar>i[data-w]').forEach(i => i.style.width = i.dataset.w));
+  if (ui.tab === 'log') updatePreview();
+}
+const bar = (pct, label, cls = '') => `<div class="bar ${cls}"><i data-w="${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i><b>${label}</b></div>`;
+
+function viewSetup() {
+  return `<div class="title-screen">
+    <span class="logo">GYM<br>QUEST</span>
+    <p class="muted">Turn up. Level up.</p>
+    <p class="pxt blink" style="font-size:10px;color:var(--gold)">NEW GAME</p>
+  </div>
+  <div class="panel">
+    <h2>1. NAME YOUR HERO</h2>
+    <input id="heroName" maxlength="20" placeholder="Your name" autocomplete="off" value="${esc(ui.setupName||'')}">
+    <h2 style="margin-top:20px">2. CHOOSE A CLASS</h2>
+    ${Object.entries(CLASSES).map(([k, c]) => `<button class="class-card ${ui.setupCls===k?'on':''}" data-act="setup-class" data-cls="${k}">
+      ${pimg(c.emoji, 16)}<div><b>${k.toUpperCase()}</b><span class="muted">${k==='Runner'?'Cardio specialist':k==='Lifter'?'Weights specialist':'Bit of both'} · ${c.desc}</span></div></button>`).join('')}
+    <button class="btn big" data-act="setup-start">▶ START</button>
+  </div>`;
+}
+
+function streakStatus(st) {
+  if (st.trainedToday) return ['good', '✅ Trained today. Streak safe — enjoy the glow.'];
+  if (!S.workouts.length) return ['', 'Log your first workout to light the fire!'];
+  if (st.rest === 0) return ['', '😌 Today can be your free rest day. Or train to grow the streak.'];
+  if (st.rest === 1) return ['warn', '⚠️ Free rest day used. Train today to stop the streak dropping!'];
+  return ['warn', `🧊 ${st.rest} days off — the streak is cooling. Any workout today stops the drop (it never resets to zero in one go).`];
+}
+
+function viewHome() {
+  const xp = totalXp(), L = levelInfo(xp), st = streakInfo(), today = dayKey();
+  const {wk, rec, boss} = currentBoss(), dmg = bossDamage(wk, boss);
+  const gymDays = new Set(S.workouts.map(w => w.date));
+  const [scls, smsg] = streakStatus(st);
+  const tw = weekWorkouts(wk);
+  return `
+  <section class="panel">
+    <div class="hero">
+      <div class="hero-img"><img class="px" alt="" src="${heroSprite()}"></div>
+      <div style="flex:1;min-width:0">
+        <h1>${esc(S.hero.name)}</h1>
+        <div class="muted small">${pimg(CLASSES[S.hero.cls].emoji, 16, '').replace('<img', '<img style="width:20px;height:20px;vertical-align:-3px"')} ${S.hero.cls} · ${titleFor(L.level)}</div>
+        <div class="lvl" style="margin-top:8px">LV ${L.level}</div>
+      </div>
+    </div>
+    ${bar(L.into / L.need * 100, `${fmt(L.into)} / ${fmt(L.need)} XP`)}
+    <div class="muted small" style="text-align:right">${fmt(xp)} XP total</div>
+  </section>
+
+  <button class="btn big" data-act="tab" data-tab="log">➕ LOG WORKOUT</button>
+
+  <section class="panel">
+    <h2>STREAK</h2>
+    <div class="spread">
+      <div class="streak-big">🔥 ${st.streak}</div>
+      <div class="mult">XP ×${streakMult(st.streak).toFixed(2)}</div>
+    </div>
+    <div class="muted small" style="margin-top:6px">gym-day streak · best ${Math.max(S.bestStreak||0, st.best)}</div>
+    <div class="week-dots">${DOW.map((n, i) => { const d = addDays(wk, i);
+      return `<div class="${gymDays.has(d)?'gym':''} ${d===today?'today':''}">${n}<span>${gymDays.has(d)?'🔥':d>today?'':'·'}</span></div>`; }).join('')}</div>
+    <div class="status ${scls}">${smsg}</div>
+  </section>
+
+  <section class="panel boss-mini" data-act="tab" data-tab="boss">
+    ${pimg(boss.emoji, 20)}
+    <div style="flex:1;min-width:0">
+      <div class="boss-name">${rec.defeated ? '☠ ' : ''}${boss.name}</div>
+      ${bar((1 - Math.min(dmg, boss.hp) / boss.hp) * 100, rec.defeated ? 'DEFEATED' : `${fmt(Math.max(0, boss.hp - dmg))} HP left`, 'hp')}
+      <div class="muted small">${fmt(boss.hp)} ${boss.unit} this week</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>THIS WEEK</h2>
+    <div class="stats">
+      <div><b>${new Set(tw.map(w => w.date)).size}</b><span>gym days</span></div>
+      <div><b>${fmt(metricValue('cardioMin', tw))}</b><span>cardio min</span></div>
+      <div><b>${fmt(metricValue('xp', tw))}</b><span>XP</span></div>
+    </div>
+  </section>`;
+}
+
+function viewBoss() {
+  const {wk, rec, boss} = currentBoss(), dmg = bossDamage(wk, boss), today = dayKey();
+  const left = diffDays(today, addDays(wk, 7));
+  const drop = GEAR_BY_ID[boss.drop], owned = S.gear.includes(boss.drop);
+  const past = Object.entries(S.bosses).filter(([k]) => k < wk).sort((a, b) => b[0] < a[0] ? -1 : 1).slice(0, 8);
+  const how = {cardioMin:'Every minute of cardio = 1 damage.', kg:'Every kg lifted (sets × reps × kg) = 1 damage.',
+    gymDays:'Every day you turn up = 1 damage. Any workout counts!', workouts:'Every workout you log = 1 damage.',
+    sets:'Every set of weights = 1 damage.', xp:'Every XP you earn = 1 damage. Cardio and weights both count.'}[boss.metric];
+  return `
+  <section class="panel">
+    <h2>WEEKLY BOSS · ${left} DAY${left===1?'':'S'} LEFT</h2>
+    <div class="boss-stage ${rec.defeated?'dead':''}" id="bossStage">${pimg(boss.emoji, 24)}${rec.defeated ? '<div class="stamp">DEFEATED</div>' : ''}</div>
+    <div class="boss-name" style="text-align:center;font-size:15px">${boss.name}</div>
+    <p class="muted" style="text-align:center">${esc(boss.taunt)}</p>
+    ${bar((1 - Math.min(dmg, boss.hp) / boss.hp) * 100, `${fmt(Math.max(0, boss.hp - dmg))} / ${fmt(boss.hp)} HP`, 'hp')}
+    <p>Damage dealt: <b style="color:var(--gold)">${fmt(Math.min(dmg, boss.hp))}</b> of ${fmt(boss.hp)} ${boss.unit}.</p>
+    <p class="muted">${how}</p>
+  </section>
+  <section class="panel">
+    <h2>REWARD</h2>
+    <div class="row">${pimg(drop.emoji, 16).replace('<img', '<img style="width:56px;height:56px"')}
+      <div><div class="pxt" style="font-size:11px;line-height:1.5">${drop.name}</div>
+      <div class="muted small">${owned ? `Already owned — you'll get +${XP.dupeDrop} XP instead` : `${drop.slot} gear`} · +${XP.bossWin} XP</div></div></div>
+  </section>
+  ${past.length ? `<section class="panel"><h2>PAST BOSSES</h2>${past.map(([k, r]) => `<div class="spread" style="padding:6px 0;border-bottom:2px dotted var(--line)">
+      <span>${pimg(BOSSES[r.id].emoji, 16).replace('<img', '<img style="width:28px;height:28px;vertical-align:middle"')} ${BOSSES[r.id].name}</span>
+      <span class="${r.defeated?'delta-up':'delta-down'}">${r.defeated ? 'SLAIN' : 'ESCAPED'}</span></div>`).join('')}</section>` : ''}`;
+}
+
+function stepper(field, label, step, min, max, dec = false) {
+  return `<label class="lbl">${label}</label>
+  <div class="stepper" data-field="${field}" data-step="${step}" data-min="${min}" data-max="${max}">
+    <button data-act="step" data-dir="-1" aria-label="Less">−</button>
+    <input data-field="${field}" inputmode="${dec?'decimal':'numeric'}" value="${form[field]}">
+    <button data-act="step" data-dir="1" aria-label="More">+</button>
+  </div>`;
+}
+function viewLog() {
+  const recent = [...new Set(S.workouts.filter(w => w.kind === 'weights').reverse().map(w => w.exercise))];
+  const lifts = [...new Set([...recent, ...COMMON_LIFTS])].slice(0, 10);
+  return `<section class="panel">
+    <h2>LOG A WORKOUT</h2>
+    <div class="seg">
+      <button class="cardio ${form.kind==='cardio'?'on':''}" data-act="kind" data-kind="cardio">🏃 CARDIO</button>
+      <button class="weights ${form.kind==='weights'?'on':''}" data-act="kind" data-kind="weights">🏋️ WEIGHTS</button>
+    </div>
+    ${form.kind === 'cardio' ? `
+      <label class="lbl">TYPE</label>
+      <div class="chips">${CARDIO_TYPES.map(([t, e]) => `<button class="chip ${form.type===t?'on':''}" data-act="ctype" data-type="${t}">${e} ${t.toUpperCase()}</button>`).join('')}</div>
+      ${stepper('minutes', 'MINUTES', 5, 1, 600)}
+      <label class="lbl">DISTANCE (KM) · OPTIONAL</label>
+      <input data-field="distance" inputmode="decimal" placeholder="e.g. 5.2" value="${esc(form.distance)}">
+    ` : `
+      <label class="lbl">EXERCISE</label>
+      <input data-field="exercise" maxlength="40" placeholder="e.g. Squat" autocomplete="off" value="${esc(form.exercise)}">
+      <div class="chips" style="margin-top:10px">${lifts.map(l => `<button class="chip ${normEx(form.exercise)===normEx(l)?'on':''}" data-act="lift" data-lift="${esc(l)}">${esc(l.toUpperCase())}</button>`).join('')}</div>
+      <div class="grid2">${stepper('sets', 'SETS', 1, 1, 50)}${stepper('reps', 'REPS', 1, 1, 200)}</div>
+      ${stepper('kg', 'KG (0 = BODYWEIGHT)', 2.5, 0, 1000, true)}
+    `}
+    <label class="lbl">DATE</label>
+    <input type="date" data-field="date" max="${dayKey()}" value="${form.date}">
+    <div class="preview" id="preview"></div>
+    <button class="btn big" data-act="log">⚔ LOG IT</button>
+  </section>`;
+}
+
+function readForm() {
+  const num = v => parseFloat(String(v).replace(',', '.'));
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(form.date) && form.date <= dayKey() ? form.date : null;
+  if (!date) return {err:'Pick a date (today or earlier).'};
+  if (form.kind === 'cardio') {
+    const minutes = Math.round(num(form.minutes));
+    if (!(minutes >= 1 && minutes <= 600)) return {err:'Minutes must be 1–600.'};
+    let distance = form.distance === '' ? null : Math.round(num(form.distance) * 100) / 100;
+    if (distance !== null && !(distance > 0 && distance <= 300)) return {err:'Distance looks off (0–300 km).'};
+    return {w:{kind:'cardio', type:form.type, minutes, distance, date}};
+  }
+  const exercise = String(form.exercise).trim().replace(/\s+/g, ' ');
+  if (!exercise) return {err:'Name the exercise.'};
+  const sets = Math.round(num(form.sets)), reps = Math.round(num(form.reps)), kg = Math.round(num(form.kg) * 100) / 100;
+  if (!(sets >= 1 && sets <= 50)) return {err:'Sets must be 1–50.'};
+  if (!(reps >= 1 && reps <= 200)) return {err:'Reps must be 1–200.'};
+  if (!(kg >= 0 && kg <= 1000)) return {err:'Kg must be 0–1000.'};
+  return {w:{kind:'weights', exercise, sets, reps, kg, date}};
+}
+function updatePreview() {
+  const p = $('#preview'); if (!p) return;
+  const r = readForm();
+  if (r.err) { p.textContent = ''; return; }
+  const x = computeXp(r.w, S.workouts);
+  p.innerHTML = `≈ +${fmt(x.xp)} XP${x.pbs.length ? '<br><span style="color:var(--gold)">★ PB INCOMING ★</span>' : ''}`;
+}
+
+function viewGear() {
+  const c = badgeCtx();
+  return `<section class="panel">
+    <h2>EQUIPPED</h2>
+    <div class="row"><div class="hero-img"><img class="px" alt="" src="${heroSprite()}"></div>
+      <div class="muted small">Tap an item you own to wear it. Tap again to take it off.</div></div>
+    <div class="slots">${SLOTS.map(([s, n]) => { const g = GEAR_BY_ID[S.equipped[s]];
+      return `<div class="slot">${g ? pimg(g.emoji, 16) : '<div class="empty"></div>'}${n}</div>`; }).join('')}</div>
+  </section>
+  <section class="panel">
+    <h2>GEAR · ${S.gear.length}/${GEAR.length}</h2>
+    <div class="items">${GEAR.map(g => { const own = S.gear.includes(g.id), on = S.equipped[g.slot] === g.id;
+      const rq = g.req.lvl ? `Reach LV ${g.req.lvl}` : g.req.streak ? `${g.req.streak}-day streak` : `Beat ${BOSSES[g.req.boss].name}`;
+      return `<button class="item ${own?'':'locked'} ${on?'on':''}" ${own?`data-act="equip" data-id="${g.id}"`:''}>
+        ${pimg(g.emoji, 16)}<div class="nm">${own ? g.name : '???'}</div><div class="rq">${on ? 'WORN' : own ? g.slot : rq}</div></button>`; }).join('')}</div>
+  </section>
+  <section class="panel">
+    <h2>BADGES · ${S.badges.length}/${BADGES.length}</h2>
+    <div class="badges">${BADGES.map(b => { const has = S.badges.includes(b.id);
+      return `<div class="badge ${has?'':'locked'}">${pimg(b.emoji, 16)}<div class="nm">${b.name}</div>${has?'':`<div class="rq">${b.hint}</div>`}</div>`; }).join('')}</div>
+    <p class="muted small">${c.pbs} PB${c.pbs===1?'':'s'} so far · ${c.bosses} boss${c.bosses===1?'':'es'} slain</p>
+  </section>`;
+}
+
+function weekStats(wk) {
+  const ws = weekWorkouts(wk);
+  return {n:ws.length, days:metricValue('gymDays', ws), cardio:metricValue('cardioMin', ws),
+    km:ws.reduce((a, w) => a + (w.distance||0), 0), sets:metricValue('sets', ws), kg:metricValue('kg', ws), xp:metricValue('xp', ws)};
+}
+function delta(a, b) { const d = a - b; if (!b && !a) return ''; return d > 0 ? ` <span class="delta-up">▲${fmt(d)}</span>` : d < 0 ? ` <span class="delta-down">▼${fmt(-d)}</span>` : ''; }
+function viewHistory() {
+  const wk = weekStart(dayKey()), cur = weekStats(wk), prev = weekStats(addDays(wk, -7));
+  const weeks = Array.from({length:8}, (_, i) => addDays(wk, -7 * i));
+  const byDay = {};
+  [...S.workouts].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts).forEach(w => (byDay[w.date] ||= []).push(w));
+  const ctIcon = Object.fromEntries(CARDIO_TYPES);
+  const rows = [['Gym days','days'],['Workouts','n'],['Cardio min','cardio'],['Distance km','km'],['Weight sets','sets'],['Kg lifted','kg'],['XP earned','xp']];
+  return `<section class="panel">
+    <h2>WEEKLY SUMMARY</h2>
+    <table class="wk-table"><tr><th></th><th>THIS WEEK</th><th>LAST WEEK</th></tr>
+    ${rows.map(([l, k]) => `<tr><td>${l}</td><td>${k==='km' ? cur[k].toFixed(1) : fmt(cur[k])}${k==='km'?'':delta(cur[k], prev[k])}</td><td class="muted">${k==='km' ? prev[k].toFixed(1) : fmt(prev[k])}</td></tr>`).join('')}
+    </table>
+  </section>
+  <section class="panel">
+    <h2>LAST 8 WEEKS</h2>
+    <table class="wk-table"><tr><th>WEEK OF</th><th>DAYS</th><th>CARDIO</th><th>KG</th><th>XP</th></tr>
+    ${weeks.map(w => { const s = weekStats(w); return `<tr><td>${parseDay(w).toLocaleDateString('en-GB', {day:'numeric', month:'short'})}</td><td>${s.days}</td><td>${fmt(s.cardio)}</td><td>${fmt(s.kg)}</td><td>${fmt(s.xp)}</td></tr>`; }).join('')}
+    </table>
+  </section>
+  <section class="panel">
+    <h2>ALL WORKOUTS · ${S.workouts.length}</h2>
+    ${S.workouts.length ? Object.entries(byDay).map(([d, ws]) => `<div class="day-h">${niceDate(d).toUpperCase()}</div>${ws.map(w => `
+      <div class="wo">${pimg(w.kind === 'cardio' ? (ctIcon[w.type] || '🏃') : '🏋️', 16)}
+        <div class="main">
+          <div class="t">${esc(w.kind === 'cardio' ? w.type : w.exercise)}${w.pbs?.length ? '<span class="pbtag">PB</span>' : ''}</div>
+          <div class="d">${w.kind === 'cardio' ? `${w.minutes} min${w.distance ? ` · ${w.distance} km` : ''}` : `${w.sets}×${w.reps} @ ${w.kg ? w.kg + ' kg' : 'bodyweight'}`}</div>
+        </div>
+        <div class="x">+${fmt(w.xp)}</div>
+        <button class="del" data-act="del" data-id="${w.id}" aria-label="Delete">✕</button>
+      </div>`).join('')}`).join('') : '<p class="muted">Nothing yet. Your story starts with one workout.</p>'}
+  </section>`;
+}
+
+/* ============ actions ============ */
+function logWorkout(again) {
+  const r = readForm();
+  if (r.err) { toast(r.err); buzz(80); return; }
+  const w = Object.assign({id:uid(), ts:Date.now()}, r.w);
+  const before = levelInfo(totalXp()).level;
+  const {wk, boss} = currentBoss(), dmgBefore = bossDamage(wk, boss);
+  const x = computeXp(w, S.workouts);
+  Object.assign(w, {xp:x.xp, pbs:x.pbs, comeback:x.comeback, early:w.date === dayKey() && new Date().getHours() < 8});
+  S.workouts.push(w);
+  const dmg = bossDamage(wk, boss) - dmgBefore;
+  const win = checkBoss();
+  const un = checkUnlocks();
+  save();
+  const after = levelInfo(totalXp()).level;
+  if (w.kind === 'weights') form.exercise = '';
+  form.distance = '';
+  showResult(w, x, dmg, boss, win, un, after > before ? after : 0);
+}
+
+function showResult(w, x, dmg, boss, win, un, newLevel) {
+  sfx.coin(); buzz([30, 40, 30]);
+  const unlockRow = (emoji, title, sub) => `<div class="unlock">${pimg(emoji, 16)}<div><div class="pxt" style="font-size:10px;line-height:1.5">${title}</div><div class="muted small">${sub}</div></div></div>`;
+  $('#modal-card').innerHTML = `
+    <div class="pxt" style="text-align:center;font-size:11px;color:var(--muted)">QUEST COMPLETE</div>
+    <div class="xp-big">+<span id="xpcount">0</span> XP</div>
+    ${x.pbs.length ? `<div class="pb-banner">★ NEW PB ★<br>${x.pbs.map(esc).join('<br>')}</div>` : ''}
+    <ul class="breakdown">${x.lines.map(([a, b]) => `<li><span>${esc(a)}</span><b>${b}</b></li>`).join('')}</ul>
+    ${dmg > 0 ? `<div class="row" style="margin:10px 0">${pimg(boss.emoji, 20, 'shake').replace('<img', '<img style="width:48px;height:48px"')}
+      <div><span class="boss-name">${boss.name}</span><br>took <b style="color:var(--hp)">${fmt(dmg)}</b> damage!</div></div>` : ''}
+    ${win ? unlockRow('🏆', `${win.boss.name} DEFEATED!`, `+${win.xp} XP${win.item ? ` · dropped ${win.item.name}` : ''}`) : ''}
+    ${un.newGear.map(g => unlockRow(g.emoji, 'NEW GEAR: ' + g.name, 'Equip it in the Gear tab')).join('')}
+    ${un.newBadges.map(b => unlockRow(b.emoji, 'BADGE: ' + b.name, b.hint)).join('')}
+    <div class="grid2" style="margin-top:14px">
+      <button class="btn ghost" data-act="result-again">+ ANOTHER</button>
+      <button class="btn" data-act="result-done">DONE</button>
+    </div>`;
+  $('#modal').classList.remove('hidden');
+  const el = $('#xpcount'), target = x.xp, t0 = performance.now();
+  (function step(t) { const p = Math.min(1, (t - t0) / 700); el.textContent = fmt(target * p); if (p < 1) requestAnimationFrame(step); })(t0);
+  if (dmg > 0) setTimeout(sfx.hit, 350);
+  if (win) setTimeout(sfx.win, 700);
+  if (newLevel) setTimeout(() => showLevelUp(newLevel), 900);
+}
+
+function showLevelUp(level) {
+  const el = $('#levelup');
+  const colors = ['#ff4d5e','#ffd23f','#5cf28a','#3ee0ff','#ff7ad9','#ff9a3c'];
+  const sparks = Array.from({length:28}, (_, i) => { const a = i / 28 * Math.PI * 2, r = 140 + Math.random() * 120;
+    return `<i class="spark" style="background:${colors[i % 6]};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px;animation-delay:${Math.random()*.3}s"></i>`; }).join('');
+  el.innerHTML = `${sparks}<h1>LEVEL UP!</h1><div class="num">${level}</div>
+    <img class="px hero-jump" alt="" src="${heroSprite()}">
+    <p class="pxt" style="font-size:12px;color:var(--gold);margin-top:24px;line-height:1.6">${titleFor(level).toUpperCase()}</p>
+    <p class="muted blink" style="margin-top:20px">tap to continue</p>`;
+  el.classList.remove('hidden'); el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1100);
+  sfx.level(); buzz([60, 40, 60, 40, 200]);
+}
+
+function closeModal() { $('#modal').classList.add('hidden'); }
+
+function showSettings() {
+  $('#modal-card').innerHTML = `
+    <h2 class="pxt" style="font-size:13px;color:var(--gold)">SETTINGS</h2>
+    <label class="lbl">HERO NAME</label>
+    <input id="setName" maxlength="20" value="${esc(S.hero.name)}">
+    <label class="lbl">CLASS</label>
+    <div class="grid3">${Object.keys(CLASSES).map(k => `<button class="chip ${S.hero.cls===k?'on':''}" data-act="set-class" data-cls="${k}">${k.toUpperCase()}</button>`).join('')}</div>
+    <p class="muted small">Changing class affects new workouts only. This week's boss stays the same.</p>
+    <button class="btn ghost" data-act="sound">SOUND: ${S.sound ? 'ON 🔊' : 'OFF 🔇'}</button>
+    <button class="btn alt" data-act="export">⬇ EXPORT BACKUP</button>
+    <button class="btn alt" data-act="import">⬆ IMPORT BACKUP</button>
+    <button class="btn danger" data-act="reset">RESET EVERYTHING</button>
+    <button class="btn" data-act="save-settings">SAVE & CLOSE</button>
+    <p class="muted small">Progress is saved in this browser on this device only. Export a backup now and then.</p>`;
+  $('#modal').classList.remove('hidden');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) { if (e.target.id === 'modal') closeModal(); return; }
+  const act = t.dataset.act;
+  switch (act) {
+    case 'tab': ui.tab = t.dataset.tab; if (ui.tab === 'log') form.date = dayKey(); render(); window.scrollTo(0, 0); break;
+    case 'setup-class': ui.setupName = $('#heroName').value; ui.setupCls = t.dataset.cls; render(); break;
+    case 'setup-start': {
+      const name = $('#heroName').value.trim();
+      if (!name) { toast('Give your hero a name!'); $('#heroName').focus(); return; }
+      S.hero = {name, cls:ui.setupCls, created:dayKey()}; save(); sfx.coin(); ui.tab = 'home'; render(); break;
+    }
+    case 'kind': form.kind = t.dataset.kind; render(); break;
+    case 'ctype': form.type = t.dataset.type; render(); break;
+    case 'lift': form.exercise = t.dataset.lift; {
+      const last = [...S.workouts].reverse().find(w => w.kind === 'weights' && normEx(w.exercise) === normEx(form.exercise));
+      if (last) Object.assign(form, {sets:last.sets, reps:last.reps, kg:last.kg});
+    } render(); break;
+    case 'step': {
+      const box = t.closest('.stepper'), f = box.dataset.field, step = +box.dataset.step;
+      let v = parseFloat(String(form[f]).replace(',', '.')) || 0;
+      v = Math.min(+box.dataset.max, Math.max(+box.dataset.min, Math.round((v + step * +t.dataset.dir) * 100) / 100));
+      form[f] = v; box.querySelector('input').value = v; updatePreview(); buzz(10); break;
+    }
+    case 'log': logWorkout(); break;
+    case 'result-again': closeModal(); ui.tab = 'log'; render(); break;
+    case 'result-done': closeModal(); ui.tab = 'home'; render(); window.scrollTo(0, 0); break;
+    case 'levelup-close': $('#levelup').classList.add('hidden'); break;
+    case 'equip': {
+      const g = GEAR_BY_ID[t.dataset.id];
+      S.equipped[g.slot] = S.equipped[g.slot] === g.id ? null : g.id; save(); sfx.coin(); render(); break;
+    }
+    case 'del': {
+      const w = S.workouts.find(x => x.id === t.dataset.id);
+      if (w && confirm(`Delete this workout? You'll lose its ${w.xp} XP. (Gear and badges you've earned stay.)`)) {
+        S.workouts = S.workouts.filter(x => x !== w); save(); render();
+      } break;
+    }
+    case 'settings': if (S.hero) showSettings(); break;
+    case 'set-class': S.hero.cls = t.dataset.cls; save(); showSettings(); break;
+    case 'sound': S.sound = !S.sound; save(); showSettings(); break;
+    case 'save-settings': { const n = $('#setName').value.trim(); if (n) S.hero.name = n; save(); closeModal(); render(); break; }
+    case 'export': {
+      const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `gym-quest-backup-${dayKey()}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); break;
+    }
+    case 'import': $('#importFile').click(); break;
+    case 'reset':
+      if (confirm('Delete your hero and ALL workouts? This cannot be undone.') && confirm('Really sure?')) {
+        localStorage.removeItem(LS_KEY); S = freshState(); closeModal(); ui.tab = 'home'; render();
+      } break;
+  }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.field;
+  if (f) { form[f] = e.target.value; updatePreview(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#levelup').classList.add('hidden'); } });
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || !Array.isArray(data.workouts) || !data.hero) throw new Error('bad');
+    if (!confirm(`Replace current progress with this backup (${data.workouts.length} workouts)?`)) return;
+    S = Object.assign(freshState(), data); save(); closeModal(); ui.tab = 'home'; render(); toast('Backup restored!');
+  } catch (err) { toast('That file is not a Gym Quest backup.'); }
+});
+
+/* ============ boot ============ */
+if (S.hero) { checkBoss(); checkUnlocks(); save(); }
+render();
+</script>
+</body>
+</html>
