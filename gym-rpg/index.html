@@ -377,6 +377,7 @@ function load() {
   return freshState();
 }
 let S = load();
+try { navigator.storage?.persist?.(); } catch (e) {}
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Could not save — storage is full or blocked'); } }
 
 /* ============ core rules ============ */
@@ -957,6 +958,8 @@ $('#importFile').addEventListener('change', async e => {
 /* ============ boot ============ */
 if (S.hero) { checkBoss(); checkUnlocks(); save(); }
 render();
+try { localStorage.setItem('gymquest.test', '1'); if (localStorage.getItem('gymquest.test') !== '1') throw 0; localStorage.removeItem('gymquest.test'); }
+catch (e) { setTimeout(() => toast('⚠️ This browser is blocking saving — progress will be lost when you close it.'), 600); }
 </script>
 </body>
 </html>
